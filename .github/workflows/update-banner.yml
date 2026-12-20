@@ -1,0 +1,44 @@
+name: Update banner
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # once a day, 02:17 UTC
+  workflow_dispatch: # start it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-banner
+  cancel-in-progress: false
+
+jobs:
+  banner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build the banners from the contribution calendar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/build_banner.py
+
+      - name: Commit as github-actions[bot], only if an image changed
+        run: |
+          if git diff --quiet -- assets/banner.svg assets/banner-phone.svg; then
+            echo "The banners did not change. Nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/banner.svg assets/banner-phone.svg
+          git commit -m "Update contribution banner"
+          git push
