@@ -33,9 +33,11 @@ BG = "#07060B"
 PANEL = "#0D0B14"
 TEXT = "#ECEAF5"
 ACCENT = "#A07BFF"
-BORDER = "#28233A"
+BORDER = "#39334F"  # 1.6:1 on GitHub dark, so the card edge stays visible
 # contribution levels: near-background up to the accent, mixed from PANEL to ACCENT
-LEVEL_FILL = ("#17141F", "#392D5A", "#59458E", "#7D60C7", ACCENT)
+# in equal OKLCH lightness steps, one hue; tests/test_build_banner.py checks this
+LEVEL_FILL = ("#1C1A26", "#3A2E5C", "#5A4690", "#7D60C6", ACCENT)
+LABEL_OPACITY = ".66"  # small mono labels: 7.4:1 on BG
 LIT = "#D6C6FF"  # a landed square: a lighter tint of the same violet
 
 # robot neutrals, derived from TEXT and PANEL (not extra accents)
@@ -349,8 +351,8 @@ def header(lay: Layout, ty_: Type, total: int):
         right = lay.w - lay.pad
         num = f"{total:,}"
         parts.append(ty_.run("mono", ">", x, 62, 22, ACCENT))
-        parts.append(ty_.run("mono", GREETING, x + ty_.width("mono", "> ", 22), 62, 22, TEXT, ".62"))
-        parts.append(ty_.run("mono", TOTAL_LABEL, right, 62, 22, TEXT, ".58", anchor="end"))
+        parts.append(ty_.run("mono", GREETING, x + ty_.width("mono", "> ", 22), 62, 22, TEXT, LABEL_OPACITY))
+        parts.append(ty_.run("mono", TOTAL_LABEL, right, 62, 22, TEXT, LABEL_OPACITY, anchor="end"))
         parts.append(ty_.run("display-bold", NAME, x - 3, 134, 70, TEXT, tracking=-0.01))
         parts.append(ty_.run("display-bold", num, right, 134, 58, TEXT, anchor="end", tracking=-0.01))
         parts.append(ty_.run("display-medium", ROLES, x, 180, 28, TEXT, ".74"))
@@ -360,7 +362,7 @@ def header(lay: Layout, ty_: Type, total: int):
     else:
         num = f"{total:,}"
         parts.append(ty_.run("mono", ">", x, 52, 22, ACCENT))
-        parts.append(ty_.run("mono", GREETING, x + ty_.width("mono", "> ", 22), 52, 22, TEXT, ".62"))
+        parts.append(ty_.run("mono", GREETING, x + ty_.width("mono", "> ", 22), 52, 22, TEXT, LABEL_OPACITY))
         parts.append(ty_.run("display-bold", NAME, x - 2, 118, 64, TEXT, tracking=-0.01))
         first, second = ROLES.rsplit(" / ", 1)
         parts.append(ty_.run("display-medium", first + " /", x, 156, 26, TEXT, ".74"))
@@ -368,8 +370,8 @@ def header(lay: Layout, ty_: Type, total: int):
         parts.append(ty_.run("display-bold", num, x, 250, 44, TEXT, tracking=-0.01))
         lx = x + ty_.width("display-bold", num, 44, -0.01) + 14
         first_l, second_l = TOTAL_LABEL.split(" ", 1)
-        parts.append(ty_.run("mono", first_l, lx, 230, 21, TEXT, ".58"))
-        parts.append(ty_.run("mono", second_l, lx, 253, 21, TEXT, ".58"))
+        parts.append(ty_.run("mono", first_l, lx, 230, 21, TEXT, LABEL_OPACITY))
+        parts.append(ty_.run("mono", second_l, lx, 253, 21, TEXT, LABEL_OPACITY))
         zones = [(0, lay.w, 260)]
     return "".join(parts), zones
 

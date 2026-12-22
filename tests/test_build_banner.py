@@ -272,5 +272,49 @@ class MainTests(unittest.TestCase):
         self.assertEqual({p.name: p.read_bytes() for p in self.out.iterdir()}, first)
 
 
+def oklab_lightness(hex_colour: str) -> float:
+    r, g, b = _linear(hex_colour)
+    lms = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+           0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+           0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    x, y, z = (v ** (1 / 3) for v in lms)
+    return 0.2104542553 * x + 0.7936177850 * y - 0.0040720468 * z
+
+
+def _linear(hex_colour: str) -> list:
+    chans = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in chans]
+
+
+def contrast(a: str, b: str) -> float:
+    ya, yb = (0.2126 * r + 0.7152 * g + 0.0722 * bl for r, g, bl in (_linear(a), _linear(b)))
+    return (max(ya, yb) + 0.05) / (min(ya, yb) + 0.05)
+
+
+def blend(top: str, bottom: str, opacity: float) -> str:
+    mix = [round(int(top[i:i + 2], 16) * opacity + int(bottom[i:i + 2], 16) * (1 - opacity)) for i in (1, 3, 5)]
+    return "#" + "".join(f"{v:02X}" for v in mix)
+
+
+class ColourTests(unittest.TestCase):
+    def test_portfolio_colours_are_untouched(self):
+        self.assertEqual((bb.BG, bb.PANEL, bb.TEXT, bb.ACCENT), ("#07060B", "#0D0B14", "#ECEAF5", "#A07BFF"))
+        self.assertEqual(bb.LEVEL_FILL[4], bb.ACCENT)
+
+    def test_levels_rise_in_even_lightness_steps(self):
+        lightness = [oklab_lightness(c) for c in bb.LEVEL_FILL]
+        steps = [b - a for a, b in zip(lightness, lightness[1:])]
+        self.assertLess(max(steps) - min(steps), 0.008, steps)
+
+    def test_empty_days_stay_visible_but_quiet(self):
+        self.assertTrue(1.15 <= contrast(bb.LEVEL_FILL[0], bb.BG) <= 1.3)
+
+    def test_small_labels_have_strong_contrast(self):
+        self.assertGreaterEqual(contrast(blend(bb.TEXT, bb.BG, float(bb.LABEL_OPACITY)), bb.BG), 7.0)
+
+    def test_border_shows_on_github_dark(self):
+        self.assertGreaterEqual(contrast(bb.BORDER, "#0D1117"), 1.5)
+
+
 if __name__ == "__main__":
     unittest.main()
